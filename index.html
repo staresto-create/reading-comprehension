@@ -101,6 +101,7 @@
   .stat-pill{flex:1; min-width:96px; border:1px solid var(--rule); border-radius:4px; background:var(--surface); padding:11px 6px; text-align:center;}
   .stat-pill .num{font-family:'IBM Plex Mono','Noto Sans TC',monospace; font-weight:600; font-size:20px;}
   .stat-pill .lbl{font-size:11px; color:var(--ink-soft); margin-top:2px;}
+  .stat-note{font-size:12px; color:var(--ink-soft); margin:8px 0 0; line-height:1.6;}
   .stats-actions{display:flex; flex-wrap:wrap; gap:6px; margin:10px 0 4px;}
   /* 常駐底線：手機沒有 hover，只靠 :hover 顯示底線等於毫無提示，
      cursor:pointer 在手機上也不存在。本題庫的紅字也用在不能點的文字上，
@@ -638,7 +639,7 @@ details[open]:not(.sh) > summary::after{content:"－ 收合" !important;}
       <div class="sec-title" id="u-hist">我的學習歷程</div>
       <div class="stats-box" id="statsBox"></div>
       <div class="stats-actions">
-        <button class="link-btn" onclick="startWrongBook()">📕 只練錯題本(<span id="wrongCount">0</span>題)</button>
+        <button class="link-btn" onclick="startWrongBook()">📕 只練錯題本（<span id="wrongCount">0</span>題）</button>
         <button class="link-btn" onclick="showHistory()">📊 查看詳細記錄</button>
         <button class="link-btn" onclick="clearHistory()">清除學習歷程統計</button>
         <button class="link-btn" onclick="clearWrongBook()">清除錯題本</button>
@@ -833,7 +834,9 @@ async function init(){
   scrMountStrip();
   renderProgress();
   const pid = new URLSearchParams(location.hash.replace(/^#/,'')).get('p');
-  if(pid && PASSAGES[pid] && !restoreRound(pid)) openPassage(pid);
+  if(pid && PASSAGES[pid] && !restoreRound(pid)){ const sv = readSingle(pid); openPassage(pid); applySingle(sv, pid); }
+  /* 重新整理後畫面在選單，但瀏覽紀錄還記著「作答中」：清掉，免得第一次按返回沒有反應（要等上面決定開不開題目之後才能判斷） */
+  try{ const h = document.getElementById('homeView'); if(h && h.style.display !== 'none' && history.state && history.state.quiz) history.replaceState(null, ''); }catch(e){}
 }
 
 /* ---------- 網址記住篩選條件 ---------- */
@@ -854,7 +857,7 @@ function writeHash(){
   if(officialOnly) p.set('off','1');
   if(curPid && document.getElementById('practiceView').style.display !== 'none') p.set('p', curPid);
   const s = p.toString();
-  history.replaceState(null, '', s ? '#'+s : location.pathname + location.search);
+  history.replaceState(history.state, '', s ? '#'+s : location.pathname + location.search);   // 保留 state，返回鍵才知道這一筆是作答畫面
 }
 function readHash(){
   const h = location.hash.replace(/^#/,'');
@@ -1125,14 +1128,19 @@ function renderStatsBox(){
      <div class="stat-pill"><div class="num">${rate}%</div><div class="lbl">整體正確率</div></div>
      <div class="stat-pill"><div class="num">${wrong.length}</div><div class="lbl">錯題本題數</div></div>`;
   const wc = document.getElementById('wrongCount'); if(wc) wc.textContent = wrong.length;
+  { let blocked = false; try{ blocked = !storageOK; }catch(e){}   // 瀏覽器擋住儲存時，說明為什麼上面的數字和「已做完幾篇」對不起來
+    const sb = document.getElementById('statsBox'); let note = document.getElementById('statsNote');
+    if(blocked){ if(!note && sb){ note = document.createElement('p'); note.id = 'statsNote'; note.className = 'stat-note'; sb.parentNode.insertBefore(note, sb.nextSibling); }
+      if(note) note.textContent = '這個瀏覽器不讓本站存紀錄（常見於無痕視窗）：上面的作答題數和錯題本不會增加；「已做完幾篇」只算這次打開的頁面，關掉就歸零。題目照樣可以做，想留下紀錄請改用一般視窗。'; }
+    else if(note) note.remove(); }
   if(typeof updatePrintWrongSub==='function') updatePrintWrongSub();
 }
 function clearHistory(){
-  if(!confirm('確定要清除「學習歷程統計」嗎？(不會影響錯題本)')) return;
+  if(!confirm('確定要清除「學習歷程統計」嗎？（不會影響錯題本）')) return;
   try{ localStorage.removeItem(HISTORY_KEY); }catch(e){} renderStatsBox();
 }
 function clearWrongBook(){
-  if(!confirm('確定要清除「錯題本」嗎？(不會影響學習歷程統計)')) return;
+  if(!confirm('確定要清除「錯題本」嗎？（不會影響學習歷程統計）')) return;
   try{ localStorage.removeItem(WRONG_KEY); }catch(e){} renderStatsBox();
 }
 function rateLine(list){
@@ -1311,10 +1319,15 @@ function updatePassProg(){
 }
 /* 開始一回：pids 照作答順序排好。作答方式沿用本站原有的「一篇一篇讀完再交卷」，一回就是接連幾篇。 */
 const RK = 'rcRoundV1';
+/* 單篇作答（不是一回）交卷後重新整理：也回到已批改的畫面，不會再交一次卷而重複計入學習歷程 */
+const SK = 'rcSingleV1';
+function saveSingle(){ try{ if(graded && curPid) sessionStorage.setItem(SK, JSON.stringify({pid:curPid, picks:picks})); else sessionStorage.removeItem(SK); }catch(e){} }
+function readSingle(pid){ try{ const o = JSON.parse(sessionStorage.getItem(SK) || 'null'); return (o && o.pid === pid && o.picks && typeof o.picks === 'object') ? o : null; }catch(e){ return null; } }
+function applySingle(o, pid){ if(!o || curPid !== pid) return; graded = true; picks = o.picks; window._gradedAt = Date.now(); renderPractice(); window.scrollTo(0,0); saveSingle(); }
 function saveRound(){
   try{
     if(!rctx){ sessionStorage.removeItem(RK); return; }
-    sessionStorage.setItem(RK, JSON.stringify({mode:rctx.mode, nP:rctx.nP, pids:rctx.pids, idx:rctx.idx, noRate:rctx.noRate, label:rctx.label, kind:rctx.kind, pool:rctx.pool, st:rstats}));
+    sessionStorage.setItem(RK, JSON.stringify({mode:rctx.mode, nP:rctx.nP, pids:rctx.pids, idx:rctx.idx, noRate:rctx.noRate, label:rctx.label, kind:rctx.kind, pool:rctx.pool, st:rstats, gp:(graded && curPid ? {pid:curPid, picks:picks} : null)}));
   }catch(e){}
 }
 function makeNext(kind, mode, n){
@@ -1327,9 +1340,16 @@ function restoreRound(pid){
     if(!o || !Array.isArray(o.pids) || o.pids[o.idx] !== pid || !o.pids.every(x => PASSAGES[x])) return false;   // 已看過結果頁（idx 超過最後一篇）的一回不接回
     rctx = {mode:o.mode, nP:o.nP, pids:o.pids, idx:o.idx, noRate:o.noRate, label:o.label, kind:o.kind, pool:o.pool, next:makeNext(o.kind, o.mode, o.nP)};
     rstats = o.st || {n:0, c:0, w:0, byP:{}};
-    const old = rstats.byP[pid];   // 這一篇交卷後才重新整理：先扣掉原本的成績，免得再交卷時重複計算
-    if(old && old.n){ rstats.n -= old.n; rstats.c -= old.c; rstats.w -= (old.w || 0); delete rstats.byP[pid]; }
-    openPassage(pid, true); return true;
+    openPassage(pid, true);
+    /* 這一篇已經交卷才重新整理：作答與成績都已存下，直接回到批改後的畫面，不再重新計分 */
+    if(o.gp && o.gp.pid === pid && o.gp.picks && typeof o.gp.picks === 'object'){
+      graded = true; picks = o.gp.picks; window._gradedAt = Date.now();
+      renderPractice(); window.scrollTo(0,0);
+      return true;
+    }
+    const old = rstats.byP[pid];   // 保險：成績已記、作答沒存下時，先扣掉原本的成績，免得再交卷時重複計算
+    if(old && old.n){ rstats.n -= old.n; rstats.c -= old.c; rstats.w -= (old.w || 0); delete rstats.byP[pid]; openPassage(pid, true); }
+    return true;
   }catch(e){ return false; }
 }
 function beginRound(plan, mode, nP, label, next, pool, kind){
@@ -1373,7 +1393,7 @@ function stopHint(bottom){
   const tail = bottom ? '' : '解析與逐段中譯在下方。';
   if(rctx.mode === 'rand') return tail + '想先停也可以按「回選單」。';
   if(isTestMode()) return tail + '想先停也可以按「回選單」（測試模式不記錄做完的文章）。';
-  if(!storageOK) return tail + '想先停也可以按「回選單」（這個瀏覽器擋住了儲存，關掉頁面後不會保留）。';
+  if(!storageOK) return tail + '想先停也可以按「回選單」（這個瀏覽器不讓本站存紀錄，關掉頁面後不會保留）。';
   return tail + '想先停也可以按「回選單」：做完的文章會記錄下來，下一回從還沒做完的文章接著出。';
 }
 function roundNextHtml(ok, bottom){
@@ -1395,7 +1415,7 @@ function passRangeText(pid){
 }
 function showRoundResult(){
   if(rctx){ rctx.idx = rctx.pids.length; saveRound(); }
-  try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){}   // 結果頁重新整理時，網址不要還留著最後一篇的 #p=   // 在結果頁重新整理時，不要被接回最後一篇重做
+  try{ history.replaceState(history.state, '', location.pathname + location.search); }catch(e){}   // 結果頁重新整理時，網址不要還留著最後一篇的 #p=   // 在結果頁重新整理時，不要被接回最後一篇重做
   const c = rctx, st = rstats || {n:0, c:0, w:0, byP:{}};
   document.getElementById('roundScore').innerHTML = st.c + '<span>／' + st.n + '</span>';
   document.getElementById('roundSub').textContent = orderName(c.mode) + ' ' + c.pids.length + ' 篇' + (st.n ? ' · 你的答對率 ' + Math.round(st.c / st.n * 100) + '%' : '');
@@ -1416,7 +1436,7 @@ function showRoundResult(){
   lines.push(c.label + '共 ' + P + ' 篇，你已做完 ' + D + ' 篇。' + (D === P && c.mode !== 'rand' ? '都做完了；再按下方的按鈕，會再練一輪。' : ''));
   if(c.mode !== 'rand' && c.mode !== 'year' && c.noRate) lines.push('這一回有 ' + c.noRate + ' 篇沒有官方答對率；這類文章列在整個順序的最後。');
   if(isTestMode()) lines.push('這一回是測試模式，沒有計入學習歷程與錯題本。');
-  else if(!storageOK) lines.push('這個瀏覽器擋住了儲存，學習歷程與錯題本沒有存下來。');
+  else if(!storageOK) lines.push('這個瀏覽器不讓本站存紀錄，學習歷程與錯題本沒有存下來。');
   else if(st.w) lines.push('這一回答錯的 ' + st.w + ' 題已放進錯題本，隨時可複習。');
   document.getElementById('roundProg').textContent = lines.join('\n');
   document.getElementById('roundWrongBtn').style.display = (!isTestMode() && storageOK && st.w) ? '' : 'none';
@@ -1427,7 +1447,17 @@ function showRoundResult(){
   try{ document.getElementById('roundHead').focus({preventScroll:true}); }catch(e){}
   try{ window.scrollTo(0, 0); }catch(e){}
 }
-function showView(id){
+/* 畫面切換：首頁、作答、歷程、結果。進入作答與結果時多記一筆瀏覽紀錄，手機返回鍵會回到首頁，而不是直接離開這一頁 */
+let skipPop = false, popScroll = null;
+try{ history.scrollRestoration = 'manual'; }catch(e){}
+function showView(id, fromPop){
+  if(!fromPop){
+    try{
+      if(id === 'home'){ if(!skipPop && history.state && history.state.quiz){ skipPop = true; history.back(); } }
+      else if(history.state && history.state.quiz) history.replaceState({quiz:1}, '');
+      else history.pushState({quiz:1}, '');
+    }catch(e){}
+  }
   document.body.classList.toggle('inQuiz', id !== 'home');   // 作答與結果畫面不顯示「↑ 單元列」浮動鈕
   ['home','practice','history','round'].forEach(v => { document.getElementById(v+'View').style.display = v === id ? 'block' : 'none'; });
 }
@@ -1449,8 +1479,10 @@ function startWrongBook(){
 /* 學習歷程「專練這一類」：題型篩選只選這一類，其他條件不變，回到選單的題型篩選處 */
 function drillCat(key){
   const c = CATS.find(x => x.key === key); if(!c) return;
-  selectedCats = new Set([c.k]); buildCatGrid(); goHome();
-  scrollToEl(document.getElementById('catTitle'));
+  selectedCats = new Set([c.k]); buildCatGrid();
+  const t = document.getElementById('catTitle');
+  popScroll = t; goHome();
+  if(!skipPop){ popScroll = null; scrollToEl(t); }   // 有返回動作時，等返回完成再捲，免得又被拉回「開始練習」
 }
 /* 列印錯題考卷：把含有錯題的「整篇文章」排成考卷。所有空格都開放作答、附完整選項，答錯的空格加星號（★）；
    不印答案、解析、篇名與學生上次選了什麼。一次最多印 4 篇。 */
@@ -1498,15 +1530,40 @@ function buildWrongSheet(){
 }
 function clearWrongSheet(){ const b = document.getElementById('printSheet'); if(b) b.innerHTML = ''; document.body.classList.remove('hasSheet'); }
 function printWrongPassages(){ if(buildWrongSheet()) safePrint(); }
+/* 篇章清單：方向鍵上下移動、Home／End 跳到頭尾（清單標成 listbox，鍵盤要能用方向鍵） */
+document.addEventListener('keydown', function(e){
+  const t = e.target; if(!t || !t.classList || !t.classList.contains('year-item')) return;
+  const k = e.key; if(k !== 'ArrowDown' && k !== 'ArrowUp' && k !== 'Home' && k !== 'End') return;
+  const list = Array.prototype.slice.call(t.parentElement.querySelectorAll('.year-item')).filter(x => !x.disabled && x.offsetParent !== null);
+  const i = list.indexOf(t); if(i < 0) return;
+  let n = k === 'ArrowDown' ? i + 1 : k === 'ArrowUp' ? i - 1 : k === 'Home' ? 0 : list.length - 1;
+  n = Math.max(0, Math.min(list.length - 1, n));
+  if(list[n]){ e.preventDefault(); list[n].focus(); }
+});
 window.addEventListener('afterprint', clearWrongSheet);
 
-function goHome(){
+
+function goHome(fromPop){
   clearWrongSheet();
   if(rctx) curPid = null;   // 從一回回到選單：清單不要停在這一回的最後一篇，免得「開始練習」又重開那一篇
-  rctx = null; rstats = null; saveRound();
-  showView('home');
+  rctx = null; rstats = null; saveRound(); try{ sessionStorage.removeItem(SK); }catch(e){}
+  showView('home', fromPop === true);
   buildYearList(); writeHash(); window.scrollTo(0,0); scrMountStrip(); renderProgress();
 }
+window.addEventListener('popstate', function(){
+  if(skipPop){
+    skipPop = false;
+    const home0 = document.getElementById('homeView');
+    if(home0 && home0.style.display === 'none'){ try{ history.pushState({quiz:1}, ''); }catch(e){} return; }   // 回選單的同一瞬間又進了作答：補回一筆紀錄，返回鍵才會回選單
+    const f = popScroll; popScroll = null;
+    try{ writeHash(); }catch(e){}   // 從 #p= 深層連結進來時，回選單後網址不再帶單篇連結
+    try{ if(f) scrollToEl(f); else scrollToStart(); }catch(e){}
+    return;
+  }
+  const home = document.getElementById('homeView');
+  if(home && home.style.display !== 'none') return;
+  goHome(true);
+});
 /* 接續上次（2026-10-23）：記下這一篇，供各站首頁與總站的「接續上次」使用。
    只存在這台裝置的這個瀏覽器；共用模組讀不到時，下面每一處都安靜略過，不影響作答。
    連結沿用本站原有的 #p=<篇號> 形式。 */
@@ -1526,7 +1583,7 @@ function scrSavePassage(pid){
 }
 
 function openPassage(pid, keepRound){
-  if(!keepRound){ rctx = null; rstats = null; saveRound(); }
+  if(!keepRound){ rctx = null; rstats = null; saveRound(); try{ sessionStorage.removeItem(SK); }catch(e){} }
   curPid = pid; graded = false; picks = {}; zhOn = false; evOn = null; hintOpen = false; vbOpen = false;
   scrSavePassage(pid);
   curItems = itemsOf(pid);
@@ -1814,7 +1871,7 @@ function grade(){
     try{ if(window.SCProgress) SCProgress.markMany('reading', doneIds); }catch(e){}
   }
   window._gradedAt = Date.now();
-  if(inRound()) saveRound();
+  if(inRound()) saveRound(); else saveSingle();
   try{ updatePassProg(); }catch(e){}
   renderPractice(); window.scrollTo(0,0);
 }
