@@ -49,7 +49,28 @@
       bar.appendChild(b); document.body.appendChild(bar);
       setTimeout(function(){ first.scrollIntoView({block:'center'}); },80);
     }
+    else pointToOption(root,keys,re);
     return count;
+  }
+  /* 詞只出現在選項裡：不塗色（塗了等於提示答案），只捲到那一題，並說明在第幾題。 */
+  function pointToOption(root,keys,re){
+    var q=null;
+    [].some.call(root.querySelectorAll('.q'),function(el){
+      return [].some.call(el.querySelectorAll('.opts li'),function(li){
+        re.lastIndex=0; if(!re.test(li.textContent)) return false; q=el; return true;
+      });
+    });
+    if(!q) return;
+    var n=q.querySelector('.qn'), no=n?parseInt(n.textContent,10):0;
+    var st=document.createElement('style'); st.textContent='@media print{.ht-bar{display:none!important}}'; document.head.appendChild(st);
+    var bar=document.createElement('div'); bar.className='ht-bar'; bar.setAttribute('role','status');
+    bar.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:.8rem;z-index:2147482000;background:#221F1A;color:#fff;font:14px/1.5 system-ui,"Noto Sans TC","PingFang TC",sans-serif;padding:.35rem .9rem;border-radius:999px;box-shadow:0 2px 10px rgba(0,0,0,.3);width:max-content;max-width:92vw';
+    bar.appendChild(document.createTextNode(keys.join('、')+' 出現在'+(no?'第 '+no+' 題':'這一題')+'的選項裡'));
+    var b=document.createElement('button'); b.type='button'; b.textContent='知道了';
+    b.style.cssText='font:inherit;margin:0 .3rem;background:none;border:0;color:#F4D774;cursor:pointer;text-decoration:underline;min-height:44px';
+    b.onclick=function(){ bar.remove(); };
+    bar.appendChild(b); document.body.appendChild(bar);
+    setTimeout(function(){ q.scrollIntoView({block:'start'}); },80);
   }
   window.htApply=function(root){ return apply(root||document); };
   if(!window.__htManual){
