@@ -539,6 +539,7 @@ header .sub{text-wrap:balance;}
 @media screen{.unitbar a{color:var(--ink) !important;}#u-start .ui-more>summary{color:var(--ink) !important;}}
 @media screen and (max-width:359px){#u-start .ghost-btn{font-size:14px;padding-left:4px;padding-right:4px;}}
 </style>
+<style id="vb-pill">html body details.vbBox.vbBox>summary::after{color:#AE3626!important;border-color:#AE3626!important}@media screen and (prefers-color-scheme:dark){html body details.vbBox.vbBox>summary::after{color:#E4B6B0!important;border-color:#E4B6B0!important}}</style>
 </head>
 <body>
 <div class="wrap">
@@ -606,7 +607,7 @@ header .sub{text-wrap:balance;}
           <b>推論題 Inference</b>：答案沒有直接寫在文章裡，要從某一句話推出它背後沒有明說的事。問作者的態度、哪一句是意見而不是事實，以及 Which of the following can be concluded 這類題目，也歸在這一類。推論題可以從任何一段出題，但推出來的結果仍要找得到文章的依據，不能靠常識或背景知識。交卷之後，錯誤選項旁邊會標出是哪一種錯法：<b>張冠李戴</b>是把這件事的說法放到另一件事上，<b>以偏概全</b>是把一部分說成全部，<b>無中生有</b>是文章沒提、也推不出來，<b>說法太過武斷</b>是講得比文章更絕對，<b>與原文相反</b>是意思顛倒。<br><br>
           <b>文章段落組織 Structure</b>：問文章怎麼組織（依時間、因果、比較對比等）、作者怎麼發展論點、引用某句話有什麼用意，或是把一個句子放回最合適的段落。這一類和下一則「文章結構怎麼看」的組織方式直接相關。<br><br>
           <b>結尾寫作手法 Conclusion</b>：問 How does the author conclude the passage，也就是作者怎麼替文章收尾。這類題目要先掌握全文，再拿末段和前面各段比對，才判斷得出末段是在總結重點、補充新的事實，還是提出新的問題，所以依據句雖然標在末段，提示會寫「要和前面各段比對」。這是近幾年才出現的題型。<br><br>
-          想專練某一類，可以用下方的「依題型篩選」，清單只會列出含有那一類題目的篇章，每一篇也標出有幾題；進入文章之後，那一類的題目在作答前就會標出題型。也可以在「查看詳細記錄」裡，按各類題型旁邊的「專練這一類」。
+          想專練某一類，可以用下方的「依題型篩選」，清單只會列出含有那一類題目的篇章，每一篇也標出有幾題；進入文章之後，那一類的題目在作答前就會標出題型。也可以在「查看詳細紀錄」裡，按各類題型旁邊的「專練這一類」。
         </div>
       </details>
 
@@ -690,7 +691,7 @@ header .sub{text-wrap:balance;}
       <div class="stats-box" id="statsBox"></div>
       <div class="stats-actions">
         <button class="link-btn" onclick="startWrongBook()">📕 只練錯題本（<span id="wrongCount">0</span>題）</button>
-        <button class="link-btn" onclick="showHistory()">📊 查看詳細記錄</button>
+        <button class="link-btn" onclick="showHistory()">📊 查看詳細紀錄</button>
         <button class="link-btn" onclick="clearHistory()">清除學習歷程統計</button>
         <button class="link-btn" onclick="clearWrongBook()">清除錯題本</button>
       </div>
@@ -776,7 +777,7 @@ header .sub{text-wrap:balance;}
   <div id="historyView" style="display:none;">
     <button class="link-btn backLink" style="padding:0; text-decoration:none;" onclick="goHome()">← 回選單</button>
     <div class="card">
-      <div class="home-lead">學習歷程詳細記錄</div>
+      <div class="home-lead">學習歷程詳細紀錄</div>
       <div id="histOverall" style="text-align:center; margin:16px 0;"></div>
       <div class="sec-title">各考別表現</div>
       <div id="histByExam"></div>
@@ -785,7 +786,7 @@ header .sub{text-wrap:balance;}
       <div class="sec-title">各類題型答對率</div>
       <div id="histByCat"></div>
       <div class="note-box" style="margin:10px 0 0;">題數少的時候比率會跳動得很厲害，累積幾十題以後再看比較準。</div>
-      <div class="sec-title">最近作答記錄</div>
+      <div class="sec-title">最近作答紀錄</div>
       <div id="histRecent"></div>
     </div>
   </div>
@@ -1218,7 +1219,7 @@ function showHistory(){
   document.getElementById('histRecent').innerHTML = recent.length ? recent.map(h => {
     const it = byId[h.id], p = PASSAGES[it.passageId], d = new Date(h.t);
     return `<div class="histRow"><span>${h.correct ? '✓' : '✗'}　${it.exam} ${esc(it.year)} 第 ${it.no} 題　<button class="link-btn" style="padding:0;" onclick="openPassage('${p.id}')">${esc(p.title)}</button></span><span class="r">${d.getMonth()+1}/${d.getDate()}</span></div>`;
-  }).join('') : '<div style="font-size:13px; color:var(--ink-soft);">還沒有作答記錄。</div>';
+  }).join('') : '<div style="font-size:13px; color:var(--ink-soft);">還沒有作答紀錄。</div>';
   showView('history');
   window.scrollTo(0,0);
 }
