@@ -455,6 +455,7 @@ details[open]:not(.sh) > summary::after{content:"－ 收合" !important;}
   #practiceBody.isGraded::before{content:"這一頁是批改後的畫面，含答案與解析，所以不列印。要印空白試卷，請按「整組再做一次」，或重新整理頁面後再印。"; display:block; font-size:12pt; line-height:1.8; padding:20mm 0;}
 }
 </style>
+<script src="https://staresto-create.github.io/JCEE-vocab-questions/fav.js?v=20270102b" data-quiz></script>
 <script src="https://staresto-create.github.io/JCEE-vocab-questions/speaker.js"></script>
 <script src="https://staresto-create.github.io/JCEE-vocab-questions/kk.js"></script>
 <script src="https://staresto-create.github.io/JCEE-vocab-questions/vocab-export.js"></script>
@@ -554,6 +555,8 @@ header .sub{text-wrap:balance;}
     <div class="card" id="u-start">
       <p class="home-lead">今天，先練一回。</p>
       <p class="home-desc" style="margin-bottom:10px;">不用設定，按下去就開始：文章由易到難，<span style="white-space:nowrap;">下一回</span>接著上一回出。</p>
+      <p class="noPrint" id="favTip" hidden style="font-size:14px;line-height:1.7;margin:0 0 12px">⭐ <b>新功能</b>：遇到不熟的題目，交卷後按「☆ 考前再看」就能收藏。<br><a href="https://staresto-create.github.io/JCEE-vocab-questions/review.html" style="display:inline-flex;align-items:center;min-height:44px;color:var(--crimson);font-weight:700">我的考前再看 →</a></p>
+      <script>window.addEventListener('DOMContentLoaded',function(){if(window.SCFav)document.getElementById('favTip').hidden=false;});</script>
       <div class="ord-field">
         <label id="topPLab">一回練幾篇？</label>
         <div class="seg" role="radiogroup" aria-labelledby="topPLab">
@@ -798,6 +801,7 @@ header .sub{text-wrap:balance;}
       <div class="round-sub" id="roundSub"></div>
       <ul class="round-list" id="roundList"></ul>
       <p class="round-prog" id="roundProg"></p>
+      <p class="noPrint" id="roundFav" hidden style="font-size:13px;line-height:1.7;text-align:center">下一回練習時，每一篇交卷後，都可以按題目下面的「☆ 考前再看」，收藏考前想再看的題目。<br><a href="https://staresto-create.github.io/JCEE-vocab-questions/review.html" style="display:inline-flex;align-items:center;min-height:44px;color:var(--crimson);font-weight:700">我的考前再看 →</a></p>
       <button class="big-btn" id="roundNextBtn" style="display:none;" onclick="if(rctx && rctx.next) rctx.next()">接著練下一回</button>
       <div class="row" style="margin-top:12px;">
         <button class="ghost-btn" id="roundWrongBtn" style="display:none;" onclick="startWrongBook()">📕 練錯題本</button>
@@ -859,6 +863,9 @@ const EXAM_CODE = { '學測':'g', '指考':'z' };
 const CODE_EXAM = { g:'學測', z:'指考' };
 
 async function init(){
+  /* 考前再看頁的「再做一次」連到 #q-題號 */
+  const favQ = (/^#q-(.+)$/.exec(location.hash) || [])[1];
+  if(favQ) history.replaceState(history.state, '', location.pathname + location.search);
   const dirs = ['gsat','zhikao'];
   try{
     const res  = await Promise.all(dirs.flatMap(d => [fetch(d+'/passages.json'), fetch(d+'/items.json')]));
@@ -886,6 +893,18 @@ async function init(){
   buildExamGrid(); buildYearGrid(); buildTopicGrid(); buildOrgGrid(); buildCatGrid(); buildDiffGrid(); buildYearList(); renderStatsBox();
   scrMountStrip();
   renderProgress();
+  if(favQ){
+    let qid = favQ; try{ qid = decodeURIComponent(favQ); }catch(e){}
+    const it = ITEMS.find(x => x.id === qid);
+    if(it){
+      /* 有一回還沒做完時先問：開這一題會結束那一回；按取消就回到那一回 */
+      let o = null; try{ o = JSON.parse(sessionStorage.getItem(RK) || 'null'); }catch(e){}
+      const busy = o && Array.isArray(o.pids) && o.idx < o.pids.length;
+      if(!busy || confirm('你有一回練習還沒做完，開這一題會結束那一回。要開這一題嗎？\n按「取消」回到原來的那一回。')){
+        openPassage(it.passageId); setTimeout(() => { const el = document.getElementById('q-' + it.id); if(el) el.scrollIntoView(); }, 350);
+      }else restoreRound(o.pids[o.idx]);
+    }
+  }
   const pid = new URLSearchParams(location.hash.replace(/^#/,'')).get('p');
   if(pid && PASSAGES[pid] && !restoreRound(pid)){ const sv = readSingle(pid); openPassage(pid); applySingle(sv, pid); }
   /* 重新整理後畫面在選單，但瀏覽紀錄還記著「作答中」：清掉，免得第一次按返回沒有反應（要等上面決定開不開題目之後才能判斷） */
@@ -1492,6 +1511,7 @@ function showRoundResult(){
   else if(!storageOK) lines.push('這個瀏覽器不讓本站存紀錄，學習歷程與錯題本沒有存下來。');
   else if(st.w) lines.push('這一回答錯的 ' + st.w + ' 題已放進錯題本，隨時可複習。');
   document.getElementById('roundProg').textContent = lines.join('\n');
+  document.getElementById('roundFav').hidden = !window.SCFav;
   document.getElementById('roundWrongBtn').style.display = (!isTestMode() && storageOK && st.w) ? '' : 'none';
   const nb = document.getElementById('roundNextBtn');
   nb.style.display = 'block';
@@ -1686,6 +1706,7 @@ function renderPractice(){
     ${flag}
     ${graded ? roundNextHtml(curItems.filter(it => isCorrect(it, picks[it.id])).length) : ''}
     ${graded ? '' : '<div class="noPrint" style="font-size:12.5px; color:var(--ink-soft); line-height:1.8; margin-bottom:12px;">先讀文章，再作答下方的題目。全部答完前也可以交卷，沒答的算答錯。</div>'}
+    ${!graded && window.SCFav ? '<div class="noPrint" style="font-size:12.5px; color:var(--ink-soft); line-height:1.8; margin-bottom:12px;">交卷後，每一題都可以按「☆ 考前再看」收藏。</div>' : ''}
     ${graded ? '' : drillLine()}
     ${graded ? '' : readHint(p)}
     ${graded && p.zh ? `<div class="zhBar"><button type="button" class="ghost-btn zhBtn" aria-pressed="${zhOn}" onclick="toggleZh()">${zhOn ? '收起逐段中譯' : '顯示逐段中譯'}</button>${evOn ? `<button type="button" class="link-btn" onclick="clearEv()">取消依據句標示</button>` : ''}</div>` : ''}
@@ -1710,6 +1731,7 @@ function renderPractice(){
   }else{
     const ok = curItems.filter(it => isCorrect(it, picks[it.id])).length;
     html += `<div class="result" style="margin-top:6px;"><div class="big">${ok} / ${total}</div><div class="lbl">這一組答對的題數</div></div>
+      ${window.SCFav ? `<div class="noPrint" style="font-size:13px;line-height:1.7;margin-bottom:12px">不論對錯，考前想再看的題目，都可以按題目下面的「☆ 考前再看」收藏。${inRound() ? '' : '<br><a href="https://staresto-create.github.io/JCEE-vocab-questions/review.html" style="display:inline-flex;align-items:center;min-height:44px;color:var(--crimson);font-weight:700">我的考前再看 →</a>'}<small style="display:block;opacity:.8">${esc(SCFav.note)}</small></div>` : ''}
       ${renderStructure(p)}
       ${renderVocab(p)}
       ${noteGap() ? `<div class="exPending">這一篇有 ${noteGap()} 題的解析，還沒有逐一說明每個錯誤選項錯在哪裡，正在補齊。</div>` : ''}
@@ -1724,6 +1746,7 @@ function renderPractice(){
   document.getElementById('practiceBody').innerHTML = html;
   document.getElementById('practiceBody').classList.toggle('isGraded', !!graded);
   document.getElementById('practiceBody').classList.toggle('inRound', inRound());
+  mountFav(document.getElementById('practiceBody'));
 }
 
 /* 讀法提示（作答前，預設收起）：只寫這一篇的組織方式怎麼讀、主旨句怎麼找，不寫綱要，也不露出答案。
@@ -1853,6 +1876,22 @@ function renderStructure(p){
   </section>`;
 }
 
+/* 考前再看：交卷後在每一題下面放收藏按鈕；考前再看頁的答案預設收合，回頭可以重做 */
+function favData(it){
+  const p = PASSAGES[it.passageId];
+  return { id: it.id,
+    w: (REF_LABELS[p.exam + '|' + p.year] || yearNum(p) + ' 年' + p.exam + (isOfficial(p) ? '' : p.examType)) + ' 第 ' + it.no + ' 題',
+    g: String(it.stem).replace(/\n/g, ' '),
+    a: Array.isArray(it.acceptedAnswers) ? it.acceptedAnswers.map(x => `(${x}) ${it.options[x]}`).join(' 或 ') : `(${it.answer}) ${it.options[it.answer]}`,
+    n: it.note || '' };
+}
+function mountFav(root){
+  if(!window.SCFav || !root) return;
+  root.querySelectorAll('.favSlot:empty').forEach(el => {
+    const it = ITEMS.find(x => x.id === el.dataset.fav);
+    if(it) el.appendChild(SCFav.button('reading', favData(it)));
+  });
+}
 function renderQuestion(it, inline){
   const parts = String(it.stem).split('\n');
   const stem = esc(parts[0]) + (parts.length > 1 ? `<span class="ins">${br(parts.slice(1).join('\n'))}</span>` : '');
@@ -1875,6 +1914,7 @@ function renderQuestion(it, inline){
   if(graded){
     const good = isCorrect(it, pk);
     h += `<div class="qFeed">${good ? '<span class="ok">答對</span>' : (pk ? `<span class="ng">答錯</span>，你選 (${pk})` : '<span class="ng">未作答</span>')}，答案 ${answerText(it)}</div>`;
+    h += `<div class="noPrint favSlot" data-fav="${esc(it.id)}" style="margin:6px 0 10px"></div>`;
     h += renderEvidence(it);
     if(it.answerNote) h += `<div class="myPick" style="color:var(--ink-soft); background:var(--tint-note); border-left-color:var(--gold);">${esc(it.answerNote)}</div>`;
     h += renderDataBox(it);
