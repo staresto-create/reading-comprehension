@@ -1203,7 +1203,7 @@ function renderStatsBox(){
   { let blocked = false; try{ blocked = !storageOK; }catch(e){}   // 瀏覽器擋住儲存時，說明為什麼上面的數字和「已做完幾篇」對不起來
     const sb = document.getElementById('statsBox'); let note = document.getElementById('statsNote');
     if(blocked){ if(!note && sb){ note = document.createElement('p'); note.id = 'statsNote'; note.className = 'stat-note'; sb.parentNode.insertBefore(note, sb.nextSibling); }
-      if(note) note.textContent = '這個瀏覽器不讓本題庫存紀錄（常見於無痕視窗）：上面的作答題數和錯題本不會增加；「已做完幾篇」只算這次打開的頁面，關掉就歸零。題目照樣可以做，想留下紀錄請改用一般視窗。'; }
+      if(note) note.textContent = '這個瀏覽器不讓本題庫儲存紀錄（常見於無痕視窗）：上面的作答題數和錯題本不會增加；「已做完幾篇」只算這次打開的頁面，關掉就歸零。題目照樣可以做，想留下紀錄請改用一般視窗。'; }
     else if(note) note.remove(); }
   if(typeof updatePrintWrongSub==='function') updatePrintWrongSub();
 }
@@ -1465,7 +1465,7 @@ function stopHint(bottom){
   const tail = bottom ? '' : '解析與逐段中譯在下方。';
   if(rctx.mode === 'rand') return tail + '想先停也可以按「回選單」。';
   if(isTestMode()) return tail + '想先停也可以按「回選單」（測試模式不記錄做完的文章）。';
-  if(!storageOK) return tail + '想先停也可以按「回選單」（這個瀏覽器不讓本題庫存紀錄，關掉頁面後不會保留）。';
+  if(!storageOK) return tail + '想先停也可以按「回選單」（這個瀏覽器不讓本題庫儲存紀錄，關掉頁面後不會保留）。';
   return tail + '想先停也可以按「回選單」：做完的文章會記錄下來，下一回從還沒做完的文章接著出。';
 }
 function roundNextHtml(ok, bottom){
@@ -1508,7 +1508,7 @@ function showRoundResult(){
   lines.push(c.label + '共 ' + P + ' 篇，你已做完 ' + D + ' 篇。' + (D === P && c.mode !== 'rand' ? '都做完了；再按下方的按鈕，會再練一輪。' : ''));
   if(c.mode !== 'rand' && c.mode !== 'year' && c.noRate) lines.push('這一回有 ' + c.noRate + ' 篇沒有官方答對率；這類文章列在整個順序的最後。');
   if(isTestMode()) lines.push('這一回是測試模式，沒有計入學習歷程與錯題本。');
-  else if(!storageOK) lines.push('這個瀏覽器不讓本題庫存紀錄，學習歷程與錯題本沒有存下來。');
+  else if(!storageOK) lines.push('這個瀏覽器不讓本題庫儲存紀錄，學習歷程與錯題本沒有存下來。');
   else if(st.w) lines.push('這一回答錯的 ' + st.w + ' 題已放進錯題本，隨時可複習。');
   document.getElementById('roundProg').textContent = lines.join('\n');
   document.getElementById('roundFav').hidden = !window.SCFav;
