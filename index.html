@@ -621,7 +621,7 @@ header .sub{text-wrap:balance;}
 
           九種組織方式各在做什麼、讀的時候怎麼辨識、怎麼自己動手驗證，整理在<a href="structures.html">如何辨識文章的組織方式</a>。每一類都用一篇大考文章畫成圖形組織，再列出大考怎麼考這一類文章，並說明每個錯誤選項錯在哪裡。頁末另外說明新聞報導的<a href="structures.html#news">倒金字塔寫法</a>：新聞把最重要的事情寫在第一段，這是新聞的寫法，不是另一種組織方式。交卷後「這一篇的文章結構」組織方式那一列，也有連結直接連到那一類的說明；連結會另外開一個分頁，原本交卷後的畫面仍會保留。<br><br>
           文章結構放在交卷之後，是因為綱要等於先講出各段在說什麼，先看就失去練習的意義。作答前想要一點方向，可以打開題目上方的「讀法提示」：裡面只寫這一篇的組織方式怎麼讀、主旨句怎麼找，不寫綱要，也不露出答案；如果某一篇有題目直接問文章怎麼組織，提示就不會說出組織方式。想專練某一種結構，可以用下方的「依組織方式篩選」；也可以到<a href="p/">篇目一覽</a>，依組織方式瀏覽全部 246 篇。<br><br>
-          想在歷屆試題之外多練習，可以到<a href="zibian/">自編閱讀</a>：本站依 112–115 學測各題型自編的仿大考題，共 10 篇，不是大考中心的試題，也不計入上面的題數；每篇都附對應的歷屆試題與事實出處。<br><br>
+          想在歷屆試題之外多練習，可以到<a href="zibian/">自編閱讀</a>：本題庫依 112–115 學測各題型自編的仿大考題，共 10 篇，不是大考中心的試題，也不計入上面的題數；每篇都附對應的歷屆試題與事實出處。<br><br>
           文章結構看的是各段怎麼安排；更小的地方，句子和句子之間靠哪些字接起來，整理在<a href="cues.html">如何看出前後文怎麼接起來</a>：代名詞指的是誰、換個說法的名詞、答案怎麼換句話說、解釋的記號、轉折和對比、讓步、舉例、有保留的說法，最後用這些線索解答「把句子放回段落」的題目。每一種線索都附大考歷屆試題和答對率，並寫出那個字怎麼帶你找到答案、或排除錯誤選項。交卷之後，指涉題、字義題和把句子放回段落的題目，解析下方也有連結，直接連到對應的那一節；連結會另外開一個分頁，原本交卷後的畫面仍會保留。
         </div>
       </details>
@@ -1203,7 +1203,7 @@ function renderStatsBox(){
   { let blocked = false; try{ blocked = !storageOK; }catch(e){}   // 瀏覽器擋住儲存時，說明為什麼上面的數字和「已做完幾篇」對不起來
     const sb = document.getElementById('statsBox'); let note = document.getElementById('statsNote');
     if(blocked){ if(!note && sb){ note = document.createElement('p'); note.id = 'statsNote'; note.className = 'stat-note'; sb.parentNode.insertBefore(note, sb.nextSibling); }
-      if(note) note.textContent = '這個瀏覽器不讓本站存紀錄（常見於無痕視窗）：上面的作答題數和錯題本不會增加；「已做完幾篇」只算這次打開的頁面，關掉就歸零。題目照樣可以做，想留下紀錄請改用一般視窗。'; }
+      if(note) note.textContent = '這個瀏覽器不讓本題庫存紀錄（常見於無痕視窗）：上面的作答題數和錯題本不會增加；「已做完幾篇」只算這次打開的頁面，關掉就歸零。題目照樣可以做，想留下紀錄請改用一般視窗。'; }
     else if(note) note.remove(); }
   if(typeof updatePrintWrongSub==='function') updatePrintWrongSub();
 }
@@ -1389,7 +1389,7 @@ function updatePassProg(){
   document.querySelectorAll('.noRateP').forEach(e => { e.textContent = ks.length - rated; });
   const pp = document.getElementById('passProg'); if(pp && ks.length) pp.textContent = '已做完 ' + D + '／' + ks.length + ' 篇。';
 }
-/* 開始一回：pids 照作答順序排好。作答方式沿用本站原有的「一篇一篇讀完再交卷」，一回就是接連幾篇。 */
+/* 開始一回：pids 照作答順序排好。作答方式沿用本題庫原有的「一篇一篇讀完再交卷」，一回就是接連幾篇。 */
 const RK = 'rcRoundV1';
 /* 單篇作答（不是一回）交卷後重新整理：也回到已批改的畫面，不會再交一次卷而重複計入學習歷程 */
 const SK = 'rcSingleV1';
@@ -1465,7 +1465,7 @@ function stopHint(bottom){
   const tail = bottom ? '' : '解析與逐段中譯在下方。';
   if(rctx.mode === 'rand') return tail + '想先停也可以按「回選單」。';
   if(isTestMode()) return tail + '想先停也可以按「回選單」（測試模式不記錄做完的文章）。';
-  if(!storageOK) return tail + '想先停也可以按「回選單」（這個瀏覽器不讓本站存紀錄，關掉頁面後不會保留）。';
+  if(!storageOK) return tail + '想先停也可以按「回選單」（這個瀏覽器不讓本題庫存紀錄，關掉頁面後不會保留）。';
   return tail + '想先停也可以按「回選單」：做完的文章會記錄下來，下一回從還沒做完的文章接著出。';
 }
 function roundNextHtml(ok, bottom){
@@ -1508,7 +1508,7 @@ function showRoundResult(){
   lines.push(c.label + '共 ' + P + ' 篇，你已做完 ' + D + ' 篇。' + (D === P && c.mode !== 'rand' ? '都做完了；再按下方的按鈕，會再練一輪。' : ''));
   if(c.mode !== 'rand' && c.mode !== 'year' && c.noRate) lines.push('這一回有 ' + c.noRate + ' 篇沒有官方答對率；這類文章列在整個順序的最後。');
   if(isTestMode()) lines.push('這一回是測試模式，沒有計入學習歷程與錯題本。');
-  else if(!storageOK) lines.push('這個瀏覽器不讓本站存紀錄，學習歷程與錯題本沒有存下來。');
+  else if(!storageOK) lines.push('這個瀏覽器不讓本題庫存紀錄，學習歷程與錯題本沒有存下來。');
   else if(st.w) lines.push('這一回答錯的 ' + st.w + ' 題已放進錯題本，隨時可複習。');
   document.getElementById('roundProg').textContent = lines.join('\n');
   document.getElementById('roundFav').hidden = !window.SCFav;
@@ -1639,7 +1639,7 @@ window.addEventListener('popstate', function(){
 });
 /* 接續上次（2026-10-23）：記下這一篇，供各站首頁與總站的「接續上次」使用。
    只存在這台裝置的這個瀏覽器；共用模組讀不到時，下面每一處都安靜略過，不影響作答。
-   連結沿用本站原有的 #p=<篇號> 形式。 */
+   連結沿用本題庫原有的 #p=<篇號> 形式。 */
 function scr(f){
   try{
     if(window.SCResume) f(window.SCResume);
